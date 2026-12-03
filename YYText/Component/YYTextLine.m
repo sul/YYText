@@ -12,17 +12,44 @@
 #import "YYTextLine.h"
 #import "YYTextUtilities.h"
 
-
 @implementation YYTextLine {
     CGFloat _firstGlyphPos; // first glyph position for baseline, typically 0.
 }
 
 + (instancetype)lineWithCTLine:(CTLineRef)CTLine position:(CGPoint)position vertical:(BOOL)isVertical {
+    return [self lineWithCTLine:CTLine position:position vertical:isVertical attributedText:nil];
+}
+
+/// Use original UIFont metrics (same as UILabel), not cascaded CTRun font. #773
++ (instancetype)lineWithCTLine:(CTLineRef)CTLine position:(CGPoint)position vertical:(BOOL)isVertical attributedText:(NSAttributedString *)text {
     if (!CTLine) return nil;
     YYTextLine *line = [self new];
     line->_position = position;
     line->_vertical = isVertical;
     [line setCTLine:CTLine];
+    
+    if (text.length > 0 && line->_range.length > 0 && line->_range.location < text.length) {
+        CGFloat ascent = 0, descent = 0;
+        UIFont *font = [text attribute:NSFontAttributeName atIndex:line->_range.location effectiveRange:NULL];
+        if ([font isKindOfClass:[UIFont class]]) {
+            ascent = font.ascender;
+            descent = -font.descender;
+        }
+        CFArrayRef runs = CTLineGetGlyphRuns(line->_CTLine);
+        for (CFIndex i = 0, n = runs ? CFArrayGetCount(runs) : 0; i < n; i++) {
+            NSDictionary *attrs = (id)CTRunGetAttributes(CFArrayGetValueAtIndex(runs, i));
+            if (!attrs[(id)kCTRunDelegateAttributeName]) continue;
+            CGFloat a = 0, d = 0, l = 0;
+            CTRunGetTypographicBounds(CFArrayGetValueAtIndex(runs, i), CFRangeMake(0, 0), &a, &d, &l);
+            if (a > ascent) ascent = a;
+            if (d > descent) descent = d;
+        }
+        if (ascent + descent > 0) {
+            line->_ascent = ascent;
+            line->_descent = descent;
+            [line reloadBounds];
+        }
+    }
     return line;
 }
 

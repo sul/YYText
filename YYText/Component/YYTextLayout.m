@@ -15,6 +15,10 @@
 #import "YYTextArchiver.h"
 #import "NSAttributedString+YYText.h"
 
+@interface YYTextLine (Issue773)
++ (instancetype)lineWithCTLine:(CTLineRef)CTLine position:(CGPoint)position vertical:(BOOL)isVertical attributedText:(NSAttributedString *)text;
+@end
+
 const CGSize YYTextContainerMaxSize = (CGSize){0x100000, 0x100000};
 
 typedef struct {
@@ -506,7 +510,7 @@ dispatch_semaphore_signal(_lock);
         position.x = cgPathBox.origin.x + ctLineOrigin.x;
         position.y = cgPathBox.size.height + cgPathBox.origin.y - ctLineOrigin.y;
         
-        YYTextLine *line = [YYTextLine lineWithCTLine:ctLine position:position vertical:isVerticalForm];
+        YYTextLine *line = [YYTextLine lineWithCTLine:ctLine position:position vertical:isVerticalForm attributedText:text];
         CGRect rect = line.bounds;
         
         if (constraintSizeIsExtended) {
@@ -719,7 +723,7 @@ dispatch_semaphore_signal(_lock);
                     CTLineRef ctTruncatedLine = CTLineCreateTruncatedLine(ctLastLineExtend, truncatedWidth, type, truncationTokenLine);
                     CFRelease(ctLastLineExtend);
                     if (ctTruncatedLine) {
-                        truncatedLine = [YYTextLine lineWithCTLine:ctTruncatedLine position:lastLine.position vertical:isVerticalForm];
+                        truncatedLine = [YYTextLine lineWithCTLine:ctTruncatedLine position:lastLine.position vertical:isVerticalForm attributedText:text];
                         truncatedLine.index = lastLine.index;
                         truncatedLine.row = lastLine.row;
                         CFRelease(ctTruncatedLine);
