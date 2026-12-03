@@ -2,7 +2,7 @@ YYText
 ==============
 [![License MIT](https://img.shields.io/badge/license-MIT-green.svg?style=flat)](LICENSE)&nbsp;
 [![CI](https://github.com/sul/YYText/actions/workflows/ci.yml/badge.svg)](https://github.com/sul/YYText/actions/workflows/ci.yml)&nbsp;
-[![Version](https://img.shields.io/badge/version-2.0.0-blue.svg?style=flat)](https://github.com/sul/YYText/releases)&nbsp;
+[![Version](https://img.shields.io/badge/version-2.1.0-blue.svg?style=flat)](https://github.com/sul/YYText/releases)&nbsp;
 [![Platform](https://img.shields.io/badge/platform-iOS%2011.0%2B-blue.svg?style=flat)](https://www.apple.com/ios/)&nbsp;
 [![SPM compatible](https://img.shields.io/badge/SPM-compatible-4BC51D.svg?style=flat)](https://swift.org/package-manager/)&nbsp;
 [![CocoaPods compatible](https://img.shields.io/badge/CocoaPods-compatible-4BC51D.svg?style=flat)](https://cocoapods.org/)&nbsp;
@@ -506,7 +506,7 @@ Installation
 
 1. Add the following to your `Podfile`:
    ```ruby
-   pod 'YYText', :git => 'https://github.com/sul/YYText.git', :tag => '2.0.0'
+   pod 'YYText', :git => 'https://github.com/sul/YYText.git', :tag => '2.1.0'
    ```
 2. Run `pod install` or `pod update`:
    ```bash
@@ -523,7 +523,7 @@ Installation
 1. In Xcode, choose `File > Add Package Dependencies...` and enter `https://github.com/sul/YYText.git`, or add the following to your `Package.swift`:
    ```swift
    dependencies: [
-       .package(url: "https://github.com/sul/YYText.git", from: "2.0.0")
+       .package(url: "https://github.com/sul/YYText.git", from: "2.1.0")
    ]
    ```
 2. Add the `YYText` product to your target.
@@ -542,7 +542,7 @@ Installation
 
 1. Add the following to your `Cartfile`:
    ```ruby
-   github "sul/YYText" ~> 2.0.0
+   github "sul/YYText" ~> 2.1.0
    ```
 2. Run Carthage and add the generated framework to your project:
    ```bash

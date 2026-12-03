@@ -2,7 +2,7 @@ YYText
 ==============
 [![License MIT](https://img.shields.io/badge/license-MIT-green.svg?style=flat)](LICENSE)&nbsp;
 [![CI](https://github.com/sul/YYText/actions/workflows/ci.yml/badge.svg)](https://github.com/sul/YYText/actions/workflows/ci.yml)&nbsp;
-[![Version](https://img.shields.io/badge/version-2.0.0-blue.svg?style=flat)](https://github.com/sul/YYText/releases)&nbsp;
+[![Version](https://img.shields.io/badge/version-2.1.0-blue.svg?style=flat)](https://github.com/sul/YYText/releases)&nbsp;
 [![Platform](https://img.shields.io/badge/platform-iOS%2011.0%2B-blue.svg?style=flat)](https://www.apple.com/ios/)&nbsp;
 [![SPM compatible](https://img.shields.io/badge/SPM-compatible-4BC51D.svg?style=flat)](https://swift.org/package-manager/)&nbsp;
 [![CocoaPods compatible](https://img.shields.io/badge/CocoaPods-compatible-4BC51D.svg?style=flat)](https://cocoapods.org/)&nbsp;
@@ -509,7 +509,7 @@ debugOptions.CGGlyphBorderColor = [UIColor colorWithRed:1.000 green:0.524 blue:0
 
 1. 在 `Podfile` 中添加：
    ```ruby
-   pod 'YYText', :git => 'https://github.com/sul/YYText.git', :tag => '2.0.0'
+   pod 'YYText', :git => 'https://github.com/sul/YYText.git', :tag => '2.1.0'
    ```
 2. 执行 `pod install` 或 `pod update`：
    ```bash
@@ -526,7 +526,7 @@ debugOptions.CGGlyphBorderColor = [UIColor colorWithRed:1.000 green:0.524 blue:0
 1. 在 Xcode 中选择 `File > Add Package Dependencies...`，输入 `https://github.com/sul/YYText.git`，或在 `Package.swift` 中添加：
    ```swift
    dependencies: [
-       .package(url: "https://github.com/sul/YYText.git", from: "2.0.0")
+       .package(url: "https://github.com/sul/YYText.git", from: "2.1.0")
    ]
    ```
 2. 将 `YYText` product 添加到你的 target。
@@ -545,7 +545,7 @@ debugOptions.CGGlyphBorderColor = [UIColor colorWithRed:1.000 green:0.524 blue:0
 
 1. 在 `Cartfile` 中添加：
    ```ruby
-   github "sul/YYText" ~> 2.0.0
+   github "sul/YYText" ~> 2.1.0
    ```
 2. 执行 Carthage 并将生成的 framework 添加到你的工程：
    ```bash
