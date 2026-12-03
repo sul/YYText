@@ -11,58 +11,56 @@
 
 #import "YYTextKeyboardManager.h"
 #import "YYTextUtilities.h"
-#import <objc/runtime.h>
 
 
-static int _YYTextKeyboardViewFrameObserverKey;
-
-/// Observer for view's frame/bounds/center/transform
+/// Observer for view's frame/bounds/center/transform.
+/// Held by YYTextKeyboardManager (not via associated object on the keyboard view),
+/// so KVO can be removed before UIInputSetHostView deallocates.
 @interface _YYTextKeyboardViewFrameObserver : NSObject
 @property (nonatomic, copy) void (^notifyBlock)(UIView *keyboard);
 - (void)addToKeyboardView:(UIView *)keyboardView;
-+ (instancetype)observerForView:(UIView *)keyboardView;
+- (void)removeFrameObserver;
 @end
 
 
 @implementation _YYTextKeyboardViewFrameObserver {
-    __unsafe_unretained UIView *_keyboardView;
+    __weak UIView *_keyboardView;
+    BOOL _isObserving;
 }
+
 - (void)addToKeyboardView:(UIView *)keyboardView {
-    if (_keyboardView == keyboardView) return;
-    if (_keyboardView) {
-        [self removeFrameObserver];
-        objc_setAssociatedObject(_keyboardView, &_YYTextKeyboardViewFrameObserverKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    }
+    if (_keyboardView == keyboardView && _isObserving) return;
+    [self removeFrameObserver];
     _keyboardView = keyboardView;
     if (keyboardView) {
         [self addFrameObserver];
     }
-    objc_setAssociatedObject(keyboardView, &_YYTextKeyboardViewFrameObserverKey, self, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 }
 
 - (void)removeFrameObserver {
-    [_keyboardView removeObserver:self forKeyPath:@"frame"];
-    [_keyboardView removeObserver:self forKeyPath:@"center"];
-    [_keyboardView removeObserver:self forKeyPath:@"bounds"];
-    [_keyboardView removeObserver:self forKeyPath:@"transform"];
+    UIView *keyboardView = _keyboardView;
+    if (keyboardView && _isObserving) {
+        [keyboardView removeObserver:self forKeyPath:@"frame"];
+        [keyboardView removeObserver:self forKeyPath:@"center"];
+        [keyboardView removeObserver:self forKeyPath:@"bounds"];
+        [keyboardView removeObserver:self forKeyPath:@"transform"];
+    }
+    _isObserving = NO;
     _keyboardView = nil;
 }
 
 - (void)addFrameObserver {
-    if (!_keyboardView) return;
-    [_keyboardView addObserver:self forKeyPath:@"frame" options:kNilOptions context:NULL];
-    [_keyboardView addObserver:self forKeyPath:@"center" options:kNilOptions context:NULL];
-    [_keyboardView addObserver:self forKeyPath:@"bounds" options:kNilOptions context:NULL];
-    [_keyboardView addObserver:self forKeyPath:@"transform" options:kNilOptions context:NULL];
+    UIView *keyboardView = _keyboardView;
+    if (!keyboardView || _isObserving) return;
+    [keyboardView addObserver:self forKeyPath:@"frame" options:kNilOptions context:NULL];
+    [keyboardView addObserver:self forKeyPath:@"center" options:kNilOptions context:NULL];
+    [keyboardView addObserver:self forKeyPath:@"bounds" options:kNilOptions context:NULL];
+    [keyboardView addObserver:self forKeyPath:@"transform" options:kNilOptions context:NULL];
+    _isObserving = YES;
 }
 
 - (void)dealloc {
     [self removeFrameObserver];
-}
-
-+ (instancetype)observerForView:(UIView *)keyboardView {
-    if (!keyboardView) return nil;
-    return objc_getAssociatedObject(keyboardView, &_YYTextKeyboardViewFrameObserverKey);
 }
 
 - (void)observeValueForKeyPath:(NSString *)keyPath ofObject:(id)object change:(NSDictionary *)change context:(void *)context {
@@ -76,8 +74,9 @@ static int _YYTextKeyboardViewFrameObserverKey;
     id newVal = [change objectForKey:NSKeyValueChangeNewKey];
     if (newVal == [NSNull null]) newVal = nil;
     
-    if (_notifyBlock) {
-        _notifyBlock(_keyboardView);
+    UIView *keyboardView = _keyboardView;
+    if (_notifyBlock && keyboardView) {
+        _notifyBlock(keyboardView);
     }
 }
 
@@ -87,6 +86,7 @@ static int _YYTextKeyboardViewFrameObserverKey;
 
 @implementation YYTextKeyboardManager {
     NSHashTable *_observers;
+    _YYTextKeyboardViewFrameObserver *_keyboardFrameObserver;
     
     CGRect _fromFrame;
     BOOL _fromVisible;
@@ -120,24 +120,50 @@ static int _YYTextKeyboardViewFrameObserverKey;
                                              selector:@selector(_keyboardFrameDidChangeNotification:)
                                                  name:UIKeyboardDidChangeFrameNotification
                                                object:nil];
+    // Remove KVO while the keyboard view is still alive (associated-object
+    // teardown during UIInputSetHostView dealloc is already too late).
+    [[NSNotificationCenter defaultCenter] addObserver:self
+                                             selector:@selector(_windowDidBecomeHidden:)
+                                                 name:UIWindowDidBecomeHiddenNotification
+                                               object:nil];
     return self;
 }
 
 - (void)_initFrameObserver {
     UIView *keyboardView = self.keyboardView;
     if (!keyboardView) return;
-    __weak typeof(self) _self = self;
-    _YYTextKeyboardViewFrameObserver *observer = [_YYTextKeyboardViewFrameObserver observerForView:keyboardView];
-    if (!observer) {
-        observer = [_YYTextKeyboardViewFrameObserver new];
-        observer.notifyBlock = ^(UIView *keyboard) {
+    if (!_keyboardFrameObserver) {
+        __weak typeof(self) _self = self;
+        _keyboardFrameObserver = [_YYTextKeyboardViewFrameObserver new];
+        _keyboardFrameObserver.notifyBlock = ^(UIView *keyboard) {
             [_self _keyboardFrameChanged:keyboard];
         };
-        [observer addToKeyboardView:keyboardView];
+    }
+    [_keyboardFrameObserver addToKeyboardView:keyboardView];
+}
+
+- (void)_removeFrameObserver {
+    [_keyboardFrameObserver removeFrameObserver];
+}
+
+- (void)_windowDidBecomeHidden:(NSNotification *)notif {
+    UIWindow *window = notif.object;
+    if (![window isKindOfClass:[UIWindow class]]) return;
+    // Only tear down for the keyboard window, while its host view is still alive.
+    if ([self _getKeyboardViewFromWindow:window]) {
+        [self _removeFrameObserver];
+        return;
+    }
+    NSString *windowName = NSStringFromClass(window.class);
+    if (windowName.length == 22 &&
+        [windowName hasPrefix:@"UI"] &&
+        [windowName hasSuffix:@"RemoteKeyboardWindow"]) {
+        [self _removeFrameObserver];
     }
 }
 
 - (void)dealloc {
+    [self _removeFrameObserver];
     [[NSNotificationCenter defaultCenter] removeObserver:self];
 }
 
@@ -281,8 +307,6 @@ static int _YYTextKeyboardViewFrameObserverKey;
     NSDictionary *info = notif.userInfo;
     if (!info) return;
     
-    [self _initFrameObserver];
-    
     NSValue *beforeValue = info[UIKeyboardFrameBeginUserInfoKey];
     NSValue *afterValue = info[UIKeyboardFrameEndUserInfoKey];
     NSNumber *curveNumber = info[UIKeyboardAnimationCurveUserInfoKey];
@@ -295,6 +319,8 @@ static int _YYTextKeyboardViewFrameObserverKey;
     
     // ignore zero end frame
     if (after.size.width <= 0 && after.size.height <= 0) return;
+    
+    [self _initFrameObserver];
     
     _notificationFromFrame = before;
     _notificationToFrame = after;
@@ -316,13 +342,16 @@ static int _YYTextKeyboardViewFrameObserverKey;
     NSDictionary *info = notif.userInfo;
     if (!info) return;
     
-    [self _initFrameObserver];
-    
     NSValue *afterValue = info[UIKeyboardFrameEndUserInfoKey];
     CGRect after = afterValue.CGRectValue;
     
-    // ignore zero end frame
-    if (after.size.width <= 0 && after.size.height <= 0) return;
+    // ignore zero end frame; also drop KVO before the host view may be released
+    if (after.size.width <= 0 && after.size.height <= 0) {
+        [self _removeFrameObserver];
+        return;
+    }
+    
+    [self _initFrameObserver];
     
     _notificationToFrame = after;
     _notificationCurve = UIViewAnimationCurveEaseInOut;
@@ -332,6 +361,11 @@ static int _YYTextKeyboardViewFrameObserverKey;
     
     [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(_notifyAllObservers) object:nil];
     [self performSelector:@selector(_notifyAllObservers) withObject:nil afterDelay:0 inModes:@[NSRunLoopCommonModes]];
+    
+    // Keyboard finished an off-screen transition: remove KVO while the view is alive.
+    if (!self.isKeyboardVisible) {
+        [self _removeFrameObserver];
+    }
 }
 
 - (void)_keyboardFrameChanged:(UIView *)keyboard {
