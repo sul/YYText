@@ -1410,6 +1410,33 @@ NS_ASSUME_NONNULL_BEGIN
  */
 + (NSArray<NSString *> *)yy_allDiscontinuousAttributeKeys;
 
+#pragma mark - Dark Mode
+///=============================================================================
+/// @name Dark Mode
+///=============================================================================
+
+/**
+ Refresh CoreText CGColor attributes from UIKit UIColor attributes.
+
+ @discussion YYText stores both UIColor (UIKit) and CGColor (CoreText) when setting
+ colors. CGColor is resolved immediately and will not follow appearance changes.
+ Call this when the interface style changes so dynamic colors update correctly.
+ UIKit UIColor attributes are kept as-is for subsequent refreshes.
+
+ @param traitCollection The trait collection used to resolve dynamic colors.
+ */
+- (void)yy_refreshDynamicColorsWithTraitCollection:(UITraitCollection *)traitCollection;
+
+/**
+ Refresh CoreText CGColor keys inside an attributes dictionary.
+
+ @param attributes     An attributes dictionary (e.g. linkTextAttributes).
+ @param traitCollection The trait collection used to resolve dynamic colors.
+ @return A new dictionary with refreshed CGColor values, or the original if unchanged.
+ */
++ (NSDictionary<NSString *, id> *)yy_attributesByRefreshingDynamicColors:(NSDictionary<NSString *, id> *)attributes
+                                                         traitCollection:(UITraitCollection *)traitCollection;
+
 @end
 
 NS_ASSUME_NONNULL_END

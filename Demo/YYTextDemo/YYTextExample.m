@@ -22,6 +22,7 @@
     self.title = @"✎      YYText Demo       ✎";
     self.titles = @[].mutableCopy;
     self.classNames = @[].mutableCopy;
+    [self addCell:@"Dark Mode" class:@"YYTextDarkModeExample"];
     [self addCell:@"Text Attributes 1" class:@"YYTextAttributeExample"];
     [self addCell:@"Text Attributes 2" class:@"YYTextTagExample"];
     [self addCell:@"Text Attachments" class:@"YYTextAttachmentExample"];

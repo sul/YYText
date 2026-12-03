@@ -1273,4 +1273,92 @@ return style. _attr_;
     return keys;
 }
 
+#pragma mark - Dark Mode
+
+static inline UIColor *YYTextResolvedColor(UIColor *color, UITraitCollection *trait) {
+    if (!color) return nil;
+    if (@available(iOS 13.0, *)) {
+        if (trait) return [color resolvedColorWithTraitCollection:trait];
+    }
+    return color;
+}
+
+/// Returns YES if any CoreText CGColor key was updated.
+static BOOL YYTextRefreshCGColorAttributesInDictionary(NSMutableDictionary *attrs, UITraitCollection *trait) {
+    if (attrs.count == 0) return NO;
+    BOOL changed = NO;
+    
+    UIColor *foreground = attrs[NSForegroundColorAttributeName];
+    if ([foreground isKindOfClass:[UIColor class]]) {
+        attrs[(id)kCTForegroundColorAttributeName] = (__bridge id)YYTextResolvedColor(foreground, trait).CGColor;
+        changed = YES;
+    }
+    
+    UIColor *stroke = attrs[NSStrokeColorAttributeName];
+    if ([stroke isKindOfClass:[UIColor class]]) {
+        attrs[(id)kCTStrokeColorAttributeName] = (__bridge id)YYTextResolvedColor(stroke, trait).CGColor;
+        changed = YES;
+    }
+    
+    UIColor *underline = attrs[NSUnderlineColorAttributeName];
+    if ([underline isKindOfClass:[UIColor class]]) {
+        attrs[(id)kCTUnderlineColorAttributeName] = (__bridge id)YYTextResolvedColor(underline, trait).CGColor;
+        changed = YES;
+    }
+    
+    return changed;
+}
+
++ (NSDictionary<NSString *, id> *)yy_attributesByRefreshingDynamicColors:(NSDictionary<NSString *, id> *)attributes
+                                                         traitCollection:(UITraitCollection *)traitCollection {
+    if (attributes.count == 0) return attributes;
+    NSMutableDictionary *attrs = attributes.mutableCopy;
+    if (!YYTextRefreshCGColorAttributesInDictionary(attrs, traitCollection)) return attributes;
+    return attrs;
+}
+
+- (void)yy_refreshDynamicColorsWithTraitCollection:(UITraitCollection *)traitCollection {
+    if (self.length == 0) return;
+    NSRange fullRange = NSMakeRange(0, self.length);
+    
+    [self enumerateAttribute:NSForegroundColorAttributeName
+                     inRange:fullRange
+                     options:NSAttributedStringEnumerationLongestEffectiveRangeNotRequired
+                  usingBlock:^(id value, NSRange range, BOOL *stop) {
+        if (![value isKindOfClass:[UIColor class]]) return;
+        UIColor *resolved = YYTextResolvedColor((UIColor *)value, traitCollection);
+        [self yy_setAttribute:(id)kCTForegroundColorAttributeName value:(__bridge id)resolved.CGColor range:range];
+    }];
+    
+    [self enumerateAttribute:NSStrokeColorAttributeName
+                     inRange:fullRange
+                     options:NSAttributedStringEnumerationLongestEffectiveRangeNotRequired
+                  usingBlock:^(id value, NSRange range, BOOL *stop) {
+        if (![value isKindOfClass:[UIColor class]]) return;
+        UIColor *resolved = YYTextResolvedColor((UIColor *)value, traitCollection);
+        [self yy_setAttribute:(id)kCTStrokeColorAttributeName value:(__bridge id)resolved.CGColor range:range];
+    }];
+    
+    [self enumerateAttribute:NSUnderlineColorAttributeName
+                     inRange:fullRange
+                     options:NSAttributedStringEnumerationLongestEffectiveRangeNotRequired
+                  usingBlock:^(id value, NSRange range, BOOL *stop) {
+        if (![value isKindOfClass:[UIColor class]]) return;
+        UIColor *resolved = YYTextResolvedColor((UIColor *)value, traitCollection);
+        [self yy_setAttribute:(id)kCTUnderlineColorAttributeName value:(__bridge id)resolved.CGColor range:range];
+    }];
+    
+    [self enumerateAttribute:YYTextHighlightAttributeName
+                     inRange:fullRange
+                     options:NSAttributedStringEnumerationLongestEffectiveRangeNotRequired
+                  usingBlock:^(YYTextHighlight *highlight, NSRange range, BOOL *stop) {
+        if (![highlight isKindOfClass:[YYTextHighlight class]] || highlight.attributes.count == 0) return;
+        NSDictionary *refreshed = [NSMutableAttributedString yy_attributesByRefreshingDynamicColors:highlight.attributes
+                                                                                    traitCollection:traitCollection];
+        if (refreshed != highlight.attributes) {
+            highlight.attributes = refreshed;
+        }
+    }];
+}
+
 @end

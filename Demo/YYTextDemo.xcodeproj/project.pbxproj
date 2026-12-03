@@ -57,6 +57,7 @@
 		D91055251F37367B0007F224 /* YYTextRubyExample.m in Sources */ = {isa = PBXBuildFile; fileRef = D91055161F37367B0007F224 /* YYTextRubyExample.m */; };
 		D91055261F37367B0007F224 /* YYTextTagExample.m in Sources */ = {isa = PBXBuildFile; fileRef = D91055181F37367B0007F224 /* YYTextTagExample.m */; };
 		D91055271F37367B0007F224 /* YYTextUndoRedoExample.m in Sources */ = {isa = PBXBuildFile; fileRef = D910551A1F37367B0007F224 /* YYTextUndoRedoExample.m */; };
+		A10000003F37367B0007F224 /* YYTextDarkModeExample.m in Sources */ = {isa = PBXBuildFile; fileRef = A10000002F37367B0007F224 /* YYTextDarkModeExample.m */; };
 		D910552C1F37368D0007F224 /* dribbble64_imageio.png in Resources */ = {isa = PBXBuildFile; fileRef = D91055281F37368D0007F224 /* dribbble64_imageio.png */; };
 		D910552D1F37368D0007F224 /* dribbble256_imageio.png in Resources */ = {isa = PBXBuildFile; fileRef = D91055291F37368D0007F224 /* dribbble256_imageio.png */; };
 		D910552E1F37368D0007F224 /* EmoticonQQ.bundle in Resources */ = {isa = PBXBuildFile; fileRef = D910552A1F37368D0007F224 /* EmoticonQQ.bundle */; };
@@ -176,6 +177,8 @@
 		D91055181F37367B0007F224 /* YYTextTagExample.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = YYTextTagExample.m; sourceTree = "<group>"; };
 		D91055191F37367B0007F224 /* YYTextUndoRedoExample.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = YYTextUndoRedoExample.h; sourceTree = "<group>"; };
 		D910551A1F37367B0007F224 /* YYTextUndoRedoExample.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = YYTextUndoRedoExample.m; sourceTree = "<group>"; };
+		A10000001F37367B0007F224 /* YYTextDarkModeExample.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = YYTextDarkModeExample.h; sourceTree = "<group>"; };
+		A10000002F37367B0007F224 /* YYTextDarkModeExample.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = YYTextDarkModeExample.m; sourceTree = "<group>"; };
 		D91055281F37368D0007F224 /* dribbble64_imageio.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = dribbble64_imageio.png; sourceTree = "<group>"; };
 		D91055291F37368D0007F224 /* dribbble256_imageio.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = dribbble256_imageio.png; sourceTree = "<group>"; };
 		D910552A1F37368D0007F224 /* EmoticonQQ.bundle */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.plug-in"; path = EmoticonQQ.bundle; sourceTree = "<group>"; };
@@ -404,6 +407,8 @@
 				D91055161F37367B0007F224 /* YYTextRubyExample.m */,
 				D91055011F37367B0007F224 /* YYTextAsyncExample.h */,
 				D91055021F37367B0007F224 /* YYTextAsyncExample.m */,
+				A10000001F37367B0007F224 /* YYTextDarkModeExample.h */,
+				A10000002F37367B0007F224 /* YYTextDarkModeExample.m */,
 				D91055301F3736910007F224 /* Resources */,
 				D91054DF1F3736130007F224 /* Supporting Files */,
 			);
@@ -533,6 +538,7 @@
 				D91054C91F3735E50007F224 /* YYTextSelectionView.m in Sources */,
 				D91054CB1F3735E50007F224 /* YYTextAttribute.m in Sources */,
 				D91055271F37367B0007F224 /* YYTextUndoRedoExample.m in Sources */,
+				A10000003F37367B0007F224 /* YYTextDarkModeExample.m in Sources */,
 				D910551F1F37367B0007F224 /* YYTextCopyPasteExample.m in Sources */,
 				D91054FB1F3736700007F224 /* UIGestureRecognizer+YYAdd.m in Sources */,
 			);

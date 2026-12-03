@@ -2435,6 +2435,31 @@ typedef NS_ENUM(NSUInteger, YYTextMoveDirection) {
     [self _commitUpdate];
 }
 
+- (void)traitCollectionDidChange:(UITraitCollection *)previousTraitCollection {
+    [super traitCollectionDidChange:previousTraitCollection];
+    if (@available(iOS 13.0, *)) {
+        if (![self.traitCollection hasDifferentColorAppearanceComparedToTraitCollection:previousTraitCollection]) return;
+        
+        [_innerText yy_refreshDynamicColorsWithTraitCollection:self.traitCollection];
+        [_typingAttributesHolder yy_refreshDynamicColorsWithTraitCollection:self.traitCollection];
+        
+        if ([_placeholderAttributedText isKindOfClass:[NSMutableAttributedString class]]) {
+            [(NSMutableAttributedString *)_placeholderAttributedText yy_refreshDynamicColorsWithTraitCollection:self.traitCollection];
+        }
+        
+        _linkTextAttributes = [NSMutableAttributedString yy_attributesByRefreshingDynamicColors:_linkTextAttributes
+                                                                                traitCollection:self.traitCollection];
+        _highlightTextAttributes = [NSMutableAttributedString yy_attributesByRefreshingDynamicColors:_highlightTextAttributes
+                                                                                     traitCollection:self.traitCollection];
+        
+        UIColor *selectionColor = self.tintColor ?: [self _defaultTintColor];
+        _selectionView.color = [selectionColor resolvedColorWithTraitCollection:self.traitCollection];
+        
+        [self _commitUpdate];
+        [self _commitPlaceholderUpdate];
+    }
+}
+
 - (CGSize)sizeThatFits:(CGSize)size {
     if (!_verticalForm && size.width <= 0) size.width = YYTextContainerMaxSize.width;
     if (_verticalForm && size.height <= 0) size.height = YYTextContainerMaxSize.height;
