@@ -263,6 +263,14 @@
     return center;
 }
 
+/// Magnifier rotation from host view. Does not capture a snapshot.
+- (CGFloat)_magnifierRotation:(YYTextMagnifier *)mag {
+    UIView *hostView = mag.hostView;
+    if (!hostView) return 0;
+    CGAffineTransform trans = YYTextCGAffineTransformGetFromViews(hostView, self);
+    return YYTextCGAffineTransformGetRotation(trans);
+}
+
 /**
  Capture screen snapshot and set it to magnifier.
  @return Magnifier rotation radius.
@@ -280,8 +288,7 @@
     captureRect.origin.x = captureCenter.x - captureRect.size.width / 2;
     captureRect.origin.y = captureCenter.y - captureRect.size.height / 2;
     
-    CGAffineTransform trans = YYTextCGAffineTransformGetFromViews(hostView, self);
-    CGFloat rotation = YYTextCGAffineTransformGetRotation(trans);
+    CGFloat rotation = [self _magnifierRotation:mag];
     
     if (mag.captureDisabled) {
         if (!mag.snapshot || mag.snapshot.size.width > 1) {
@@ -334,13 +341,20 @@
         }];
         UIScreen *mainScreen = [UIScreen mainScreen];
         for (UIWindow *window in windows) {
+            if (!window || !window.layer) continue;
             if (window.hidden || window.alpha <= 0.01) continue;
             if (window.screen != mainScreen) continue;
+            if (CGRectIsEmpty(window.bounds)) continue;
             if ([window isKindOfClass:self.class]) break; //don't capture window above self
+            // Skip windows whose view hierarchy is tearing down (e.g. interactive pop).
+            UIViewController *root = window.rootViewController;
+            if (root && (root.isBeingDismissed || root.isMovingFromParentViewController)) continue;
+            
             CGContextSaveGState(context);
             CGContextConcatCTM(context, YYTextCGAffineTransformGetFromViews(window, self));
-            [window.layer renderInContext:context]; //render
-            //[window drawViewHierarchyInRect:window.bounds afterScreenUpdates:NO]; //slower when capture whole window
+            // Prefer drawViewHierarchyInRect: over renderInContext:.
+            // renderInContext: can EXC_BAD_ACCESS when the layer tree is tearing down (#963).
+            [window drawViewHierarchyInRect:window.bounds afterScreenUpdates:NO];
             CGContextRestoreGState(context);
         }
     }];
@@ -404,8 +418,13 @@
 - (void)hideMagnifier:(YYTextMagnifier *)mag {
     if (!mag) return;
     if (mag.superview != self) return;
-    CGFloat rotation = [self _updateMagnifier:mag];
-    CGPoint center = [self yy_convertPoint:mag.hostPopoverCenter fromViewOrWindow:mag.hostView];
+    // Do not capture a new snapshot while hiding. Snapshotting windows during
+    // interactive pop / dismiss can EXC_BAD_ACCESS in renderInContext (#963).
+    CGFloat rotation = [self _magnifierRotation:mag];
+    CGPoint center = mag.center;
+    if (mag.hostView) {
+        center = [self yy_convertPoint:mag.hostPopoverCenter fromViewOrWindow:mag.hostView];
+    }
     NSTimeInterval time = mag.type == YYTextMagnifierTypeCaret ? 0.20 : 0.15;
     [UIView animateWithDuration:time delay:0 options:UIViewAnimationOptionCurveEaseInOut | UIViewAnimationOptionAllowUserInteraction | UIViewAnimationOptionBeginFromCurrentState animations:^{
         
